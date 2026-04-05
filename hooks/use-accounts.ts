@@ -131,23 +131,11 @@ async function fetchAccounts(): Promise<AccountsResponse> {
     }
   })
 
-  // Fetch manual cards from localStorage (includes Apple Card now)
+  // Fetch manual cards from localStorage
   const manualCardsStr = typeof window !== "undefined"
     ? localStorage.getItem("manual_cards")
     : null
   const manualCards = manualCardsStr ? JSON.parse(manualCardsStr) : []
-
-  // Fetch Apple Card transactions for the chart
-  let appleCardTransactions: any[] = []
-  try {
-    const response = await fetch("/api/applecard/data")
-    if (response.ok) {
-      const data = await response.json()
-      appleCardTransactions = data.transactions || []
-    }
-  } catch (error) {
-    // Silently fail - Apple Card data is optional
-  }
 
   // Wait for all account fetches to complete
   const accountArrays = await Promise.all(accountPromises)
@@ -168,24 +156,19 @@ async function fetchAccounts(): Promise<AccountsResponse> {
         // Fetch transactions for this credit card
         let transactions: any[] = []
 
-        if (account._source === "applecard") {
-          // Already calculated in the API for Apple Card
-          return account
-        } else {
-          // Fetch from Teller
-          const txnResponse = await fetch(`/api/teller/transactions?accountId=${account.id}`, {
-            headers: {
-              "Content-Type": "application/json",
-              "Authorization": `Bearer ${account._accessToken}`,
-            },
-          })
+        // Fetch from Teller
+        const txnResponse = await fetch(`/api/teller/transactions?accountId=${account.id}`, {
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": `Bearer ${account._accessToken}`,
+          },
+        })
 
-          if (txnResponse.ok) {
-            const txnData = await txnResponse.json()
-            transactions = txnData.transactions || []
-            // Store transactions for the chart
-            allCreditCardTransactions.push(...transactions)
-          }
+        if (txnResponse.ok) {
+          const txnData = await txnResponse.json()
+          transactions = txnData.transactions || []
+          // Store transactions for the chart
+          allCreditCardTransactions.push(...transactions)
         }
 
         // Calculate balance from transactions
@@ -207,10 +190,8 @@ async function fetchAccounts(): Promise<AccountsResponse> {
     })
   )
 
-  // Combine all transactions (Teller + Apple Card)
-  const allTransactions = [...allCreditCardTransactions, ...appleCardTransactions]
-
-  return { accounts: accountsWithBalances, transactions: allTransactions }
+  // Return all transactions from Teller
+  return { accounts: accountsWithBalances, transactions: allCreditCardTransactions }
 }
 
 export function useAccounts() {
