@@ -1,65 +1,125 @@
-import Image from "next/image";
+"use client"
 
-export default function Home() {
+import Link from "next/link"
+import { CardsOverview } from "@/components/cards-overview"
+import { StatsOverview } from "@/components/stats-overview"
+import { IncomeExpenseChart } from "@/components/income-expense-chart"
+import { useAccounts } from "@/hooks/use-accounts"
+import { Button } from '@coinbase/cds-web/buttons'
+import { NavigationBar, NavigationTitle } from '@coinbase/cds-web/navigation'
+import { Icon } from '@coinbase/cds-web/icons'
+import { Box, HStack, VStack, Divider } from '@coinbase/cds-web/layout'
+import { Fallback } from '@coinbase/cds-web/layout/Fallback'
+import { Text } from '@coinbase/cds-web/typography/Text'
+import { SpotSquare } from '@coinbase/cds-web/illustrations/SpotSquare'
+import { BalanceVisibilityProvider } from "@/contexts/balance-visibility-context"
+
+function DashboardHeader() {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex min-h-screen w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
-  );
+    <NavigationBar
+      position="sticky"
+      top={0}
+      background="bgElevation1"
+      style={{ borderBottom: '1px solid var(--bgLine)', zIndex: 50 }}
+      start={
+        <HStack gap={1} alignItems="center">
+          <Icon name="wallet" size="l" />
+          <NavigationTitle>MyFinance Portal</NavigationTitle>
+        </HStack>
+      }
+    />
+  )
+}
+
+function EmptyState() {
+  return (
+    <Box
+      display="flex"
+      flexDirection="column"
+      alignItems="center"
+      justifyContent="center"
+      minHeight="calc(100vh - 80px)"
+      paddingY={8}
+    >
+      <VStack gap={6} alignItems="center" maxWidth={400}>
+        <SpotSquare name="addCard" />
+        <VStack gap={1} alignItems="center">
+          <Text font="title2">No Accounts Found</Text>
+          <Text font="body" color="fgMuted" textAlign="center">
+            Connect your accounts via Teller to start tracking your finances
+          </Text>
+        </VStack>
+        <Button
+          as={Link}
+          href="/enroll"
+          variant="primary"
+        >
+          Connect Account
+        </Button>
+      </VStack>
+    </Box>
+  )
+}
+
+export default function DashboardPage() {
+  return (
+    <BalanceVisibilityProvider>
+      <Box background="bg" minHeight="100vh" display="flex" flexDirection="column" width="100%">
+        <DashboardHeader />
+
+        <DashboardContent />
+      </Box>
+    </BalanceVisibilityProvider>
+  )
+}
+
+function DashboardContent() {
+  const { data: accountsData, isLoading } = useAccounts()
+
+  // Show loading state
+  if (isLoading) {
+    return (
+      <Box as="main" flexGrow={1} width="100%">
+        <VStack gap={0} width="100%">
+          <Box paddingY={4} paddingX={6} width="100%">
+            <VStack gap={3}>
+              <Fallback width={200} height={32} />
+              <Fallback width="100%" height={120} />
+            </VStack>
+          </Box>
+        </VStack>
+      </Box>
+    )
+  }
+
+  // Show empty state if no accounts
+  if (!accountsData?.accounts || accountsData.accounts.length === 0) {
+    return <EmptyState />
+  }
+
+  // Show dashboard with data
+  return (
+    <Box as="main" flexGrow={1} width="100%">
+      <VStack gap={0} width="100%">
+        {/* Stats Overview */}
+        <Box paddingY={4} paddingX={6} display="flex" justifyContent="center" alignItems="center" width="100%">
+          <StatsOverview />
+        </Box>
+
+        <Divider />
+
+        {/* Accounts Section */}
+        <Box paddingY={4} paddingX={6} width="100%">
+          <CardsOverview />
+        </Box>
+
+        <Divider />
+
+        {/* Income vs Expense Chart */}
+        <Box paddingY={4} paddingX={6} width="100%">
+          <IncomeExpenseChart />
+        </Box>
+      </VStack>
+    </Box>
+  )
 }

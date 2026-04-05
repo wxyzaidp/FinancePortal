@@ -1,0 +1,160 @@
+// MOCK DATA EXAMPLE
+// Rename this file to route.ts to use mock data instead of real Teller API
+
+import { NextRequest, NextResponse } from "next/server"
+
+export const dynamic = "force-dynamic"
+
+export async function GET(request: NextRequest) {
+  const searchParams = request.nextUrl.searchParams
+  const accountId = searchParams.get("accountId")
+
+  if (!accountId) {
+    return NextResponse.json(
+      { error: "Account ID is required" },
+      { status: 400 }
+    )
+  }
+
+  // Mock transactions
+  const mockTransactions = [
+    {
+      id: "txn_1",
+      account_id: accountId,
+      date: new Date(Date.now() - 1 * 24 * 60 * 60 * 1000).toISOString().split("T")[0],
+      description: "Whole Foods Market",
+      amount: "-87.45",
+      status: "posted",
+      type: "card_payment",
+      details: {
+        category: "groceries",
+        counterparty: {
+          name: "WHOLE FOODS MKT",
+          type: "merchant",
+        },
+        processing_status: "complete",
+      },
+    },
+    {
+      id: "txn_2",
+      account_id: accountId,
+      date: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString().split("T")[0],
+      description: "Uber",
+      amount: "-25.30",
+      status: "posted",
+      type: "card_payment",
+      details: {
+        category: "transportation",
+        counterparty: {
+          name: "UBER TRIP",
+          type: "merchant",
+        },
+        processing_status: "complete",
+      },
+    },
+    {
+      id: "txn_3",
+      account_id: accountId,
+      date: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000).toISOString().split("T")[0],
+      description: "Amazon.com",
+      amount: "-156.78",
+      status: "posted",
+      type: "card_payment",
+      details: {
+        category: "shopping",
+        counterparty: {
+          name: "AMAZON.COM",
+          type: "merchant",
+        },
+        processing_status: "complete",
+      },
+    },
+    {
+      id: "txn_4",
+      account_id: accountId,
+      date: new Date(Date.now() - 4 * 24 * 60 * 60 * 1000).toISOString().split("T")[0],
+      description: "Starbucks",
+      amount: "-12.45",
+      status: "posted",
+      type: "card_payment",
+      details: {
+        category: "dining",
+        counterparty: {
+          name: "STARBUCKS",
+          type: "merchant",
+        },
+        processing_status: "complete",
+      },
+    },
+    {
+      id: "txn_5",
+      account_id: accountId,
+      date: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000).toISOString().split("T")[0],
+      description: "Netflix",
+      amount: "-15.99",
+      status: "posted",
+      type: "card_payment",
+      details: {
+        category: "entertainment",
+        counterparty: {
+          name: "NETFLIX.COM",
+          type: "merchant",
+        },
+        processing_status: "complete",
+      },
+    },
+    {
+      id: "txn_6",
+      account_id: accountId,
+      date: new Date(Date.now() - 6 * 24 * 60 * 60 * 1000).toISOString().split("T")[0],
+      description: "Shell Gas Station",
+      amount: "-65.00",
+      status: "posted",
+      type: "card_payment",
+      details: {
+        category: "gas",
+        counterparty: {
+          name: "SHELL",
+          type: "merchant",
+        },
+        processing_status: "complete",
+      },
+    },
+    {
+      id: "txn_7",
+      account_id: accountId,
+      date: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString().split("T")[0],
+      description: "Target",
+      amount: "-234.56",
+      status: "posted",
+      type: "card_payment",
+      details: {
+        category: "shopping",
+        counterparty: {
+          name: "TARGET",
+          type: "merchant",
+        },
+        processing_status: "complete",
+      },
+    },
+    {
+      id: "txn_8",
+      account_id: accountId,
+      date: new Date(Date.now() - 8 * 24 * 60 * 60 * 1000).toISOString().split("T")[0],
+      description: "Payment - Thank You",
+      amount: "500.00",
+      status: "posted",
+      type: "payment",
+      details: {
+        category: "payment",
+        counterparty: {
+          name: "PAYMENT RECEIVED",
+          type: "ach",
+        },
+        processing_status: "complete",
+      },
+    },
+  ]
+
+  return NextResponse.json({ transactions: mockTransactions })
+}
