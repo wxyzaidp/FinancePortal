@@ -25,6 +25,7 @@ declare global {
       setup: (config: {
         applicationId: string
         environment: string
+        products: string[]
         selectAccount: string
         onSuccess: (enrollment: {
           accessToken: string
@@ -172,6 +173,7 @@ export default function EnrollPage() {
       const tc = window.TellerConnect.setup({
         applicationId: process.env.NEXT_PUBLIC_TELLER_APPLICATION_ID || "",
         environment: process.env.NEXT_PUBLIC_TELLER_ENVIRONMENT || "sandbox",
+        products: ["balance", "transactions"],
         selectAccount: "multiple",
         onInit: () => {
           console.log("Teller Connect initialized")
@@ -249,6 +251,7 @@ export default function EnrollPage() {
       const setupConfig: any = {
         applicationId: process.env.NEXT_PUBLIC_TELLER_APPLICATION_ID || "",
         environment: process.env.NEXT_PUBLIC_TELLER_ENVIRONMENT || "sandbox",
+        products: ["balance", "transactions"],
         selectAccount: "multiple",
         enrollment: enrollmentIdToRepair, // This tells Teller to repair this specific enrollment
         onSuccess: (enrollment: any) => {

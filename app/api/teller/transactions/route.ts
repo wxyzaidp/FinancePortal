@@ -1,8 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
 import { config } from "@/lib/config"
+import { getTellerClientCredentials } from "@/lib/teller-auth"
 import https from "https"
-import fs from "fs"
-import path from "path"
 
 export const dynamic = "force-dynamic"
 
@@ -12,15 +11,14 @@ async function makeTellerRequest(url: string, accessToken: string): Promise<any>
 
   // Check if we need to use certificates (development or production mode)
   const needsCerts = config.teller.environment !== "sandbox"
+  const credentials = needsCerts ? getTellerClientCredentials() : null
 
-  if (needsCerts && config.teller.certPath && config.teller.keyPath) {
+  if (needsCerts && !credentials) {
+    throw new Error("Teller client certificate is required outside sandbox")
+  }
+
+  if (credentials) {
     // Use HTTPS with certificates for development/production
-    const certPath = path.resolve(process.cwd(), config.teller.certPath)
-    const keyPath = path.resolve(process.cwd(), config.teller.keyPath)
-
-    const cert = fs.readFileSync(certPath, "utf8")
-    const key = fs.readFileSync(keyPath, "utf8")
-
     return new Promise((resolve, reject) => {
       const parsedUrl = new URL(url)
       const options = {
@@ -32,8 +30,8 @@ async function makeTellerRequest(url: string, accessToken: string): Promise<any>
           Authorization: `Basic ${basicAuth}`,
           "Content-Type": "application/json",
         },
-        cert,
-        key,
+        cert: credentials.cert,
+        key: credentials.key,
       }
 
       const req = https.request(options, (res) => {
