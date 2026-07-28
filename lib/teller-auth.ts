@@ -6,25 +6,54 @@ export type TellerClientCredentials = {
   key: string
 }
 
-export function normalizePem(value: string): string {
-  const trimmed = value.trim()
-  const match = trimmed.match(
-    /^(-----BEGIN ([A-Z ]+)-----)\s*([A-Za-z0-9+/=\s]+?)\s*(-----END \2-----)$/,
-  )
+export type NormalizePemOptions = {
+  allowedLabels?: string[]
+  maxBlocks?: number
+}
 
-  if (!match) {
+export function normalizePem(value: string, options: NormalizePemOptions = {}): string {
+  const expanded = value
+    .trim()
+    .replace(/\\r\\n/g, "\n")
+    .replace(/\\n/g, "\n")
+  const blockPattern = /-----BEGIN ([A-Z0-9 ]+)-----([\s\S]*?)-----END \1-----/g
+  const blocks: string[] = []
+  let cursor = 0
+
+  for (const match of expanded.matchAll(blockPattern)) {
+    const index = match.index ?? 0
+    if (expanded.slice(cursor, index).trim()) {
+      throw new Error("Invalid PEM value")
+    }
+
+    const [, label, encoded] = match
+    if (options.allowedLabels && !options.allowedLabels.includes(label)) {
+      throw new Error("Invalid PEM value")
+    }
+
+    const body = encoded.replace(/\s+/g, "")
+    if (!body || !/^[A-Za-z0-9+/]+={0,2}$/.test(body)) {
+      throw new Error("Invalid PEM value")
+    }
+
+    const lines = body.match(/.{1,64}/g)
+    if (!lines?.length) {
+      throw new Error("Invalid PEM value")
+    }
+
+    blocks.push(`-----BEGIN ${label}-----\n${lines.join("\n")}\n-----END ${label}-----`)
+    cursor = index + match[0].length
+  }
+
+  if (!blocks.length || expanded.slice(cursor).trim()) {
     throw new Error("Invalid PEM value")
   }
 
-  const [, header, , encoded, footer] = match
-  const body = encoded.replace(/\s+/g, "")
-  const lines = body.match(/.{1,64}/g)
-
-  if (!lines?.length) {
+  if (options.maxBlocks !== undefined && blocks.length > options.maxBlocks) {
     throw new Error("Invalid PEM value")
   }
 
-  return `${header}\n${lines.join("\n")}\n${footer}\n`
+  return `${blocks.join("\n")}\n`
 }
 
 export function getTellerClientCredentials(): TellerClientCredentials | null {
@@ -37,8 +66,11 @@ export function getTellerClientCredentials(): TellerClientCredentials | null {
     }
 
     return {
-      cert: normalizePem(inlineCert),
-      key: normalizePem(inlineKey),
+      cert: normalizePem(inlineCert, { allowedLabels: ["CERTIFICATE"] }),
+      key: normalizePem(inlineKey, {
+        allowedLabels: ["PRIVATE KEY", "RSA PRIVATE KEY", "EC PRIVATE KEY"],
+        maxBlocks: 1,
+      }),
     }
   }
 
