@@ -1,8 +1,7 @@
 import { NextResponse } from "next/server"
 import { config } from "@/lib/config"
+import { getTellerClientCredentials } from "@/lib/teller-auth"
 import https from "https"
-import fs from "fs"
-import path from "path"
 
 export const dynamic = "force-dynamic"
 
@@ -56,16 +55,15 @@ function makeHttpsRequest(url: string, cert: Buffer, key: Buffer, accessToken?: 
 
 export async function GET() {
   try {
-    const certPath = path.join(process.cwd(), config.teller.certPath)
-    const keyPath = path.join(process.cwd(), config.teller.keyPath)
-
-    const cert = fs.readFileSync(certPath)
-    const key = fs.readFileSync(keyPath)
+    const credentials = getTellerClientCredentials()
+    if (!credentials) {
+      throw new Error("Teller client certificate is not configured")
+    }
 
     const result = await makeHttpsRequest(
       `${config.teller.apiUrl}/accounts`,
-      cert,
-      key,
+      Buffer.from(credentials.cert),
+      Buffer.from(credentials.key),
       config.teller.accessToken
     )
 
